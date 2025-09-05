@@ -218,7 +218,48 @@ function ProblemsPage() {
         setCategories(categoriesData);
       } catch (err) {
         console.error("Error fetching problems:", err);
-        setError("Failed to load problems. Please try again.");
+
+        // Fallback to mock data when Supabase fails
+        console.log("Falling back to mock data due to Supabase error");
+        setProblems([
+          {
+            id: 1,
+            category: "Class Design",
+            question_number: 1,
+            problem_name: "Design a Basketball Conference System",
+            date_created: "2024-01-15",
+            problem_statement: "Consider a basketball conference...",
+            starter_code: "",
+          },
+          {
+            id: 2,
+            category: "Debugging",
+            question_number: 2,
+            problem_name: "Fix Memory Leak in React Component",
+            date_created: "2024-01-16",
+            problem_statement: "A React component is causing memory leaks...",
+            starter_code:
+              "import React, { useState, useEffect } from 'react';...",
+          },
+          {
+            id: 3,
+            category: "Prompt Engineering",
+            question_number: 3,
+            problem_name: "Improve AI Prompt for Code Generation",
+            date_created: "2024-01-17",
+            problem_statement: "Your Python FastAPI microservice...",
+            starter_code: "",
+          },
+        ]);
+        setCategories([
+          "All",
+          "Class Design",
+          "Debugging",
+          "Prompt Engineering",
+        ]);
+        setError(
+          "Using mock data - please check your Supabase API key configuration."
+        );
       } finally {
         setLoading(false);
       }

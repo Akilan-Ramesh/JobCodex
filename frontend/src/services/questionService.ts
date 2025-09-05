@@ -12,6 +12,8 @@ export class QuestionService {
    */
   static async getQuestions(filters: QuestionFilters = {}): Promise<Question[]> {
     try {
+      console.log('Fetching questions with filters:', filters)
+      
       let query = supabase
         .from('questions')
         .select('*')
@@ -24,10 +26,12 @@ export class QuestionService {
 
       // Apply search filter
       if (filters.searchTerm) {
-        query = query.textSearch('problem_name', filters.searchTerm)
+        query = query.ilike('problem_name', `%${filters.searchTerm}%`)
       }
 
       const { data, error } = await query
+
+      console.log('Supabase response:', { data, error })
 
       if (error) {
         console.error('Error fetching questions:', error)

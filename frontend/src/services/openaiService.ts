@@ -93,7 +93,8 @@ export class GeminiService {
       console.log('Sending request to Gemini:', {
         category: request.category,
         promptLength: prompt.length,
-        hasApiKey: !!apiKey
+        hasApiKey: !!apiKey,
+        apiKeyPrefix: apiKey ? apiKey.substring(0, 10) + '...' : 'none'
       })
 
       const response = await fetch(`${this.API_URL}?key=${apiKey}`, {
@@ -108,22 +109,26 @@ export class GeminiService {
                 {
                   text: `You are an expert code reviewer and technical evaluator. Provide detailed, constructive feedback on programming solutions.
 
-${prompt}
-
-Please respond with a JSON object in the following format:
-{
-  "score": <number from 0-100>,
-  "feedback": "<detailed feedback string>",
-  "suggestions": ["<suggestion1>", "<suggestion2>", ...],
-  "isCorrect": <true/false for debugging questions, omit for other categories>
-}`
+        ${prompt}
+        
+        IMPORTANT: Keep your response concise and under 500 characters total. Focus on the most important feedback points.
+        
+        Please respond with a JSON object in the following format:
+        {
+          "score": <number from 0-100>,
+          "feedback": "<concise feedback string under 400 characters>",
+          "suggestions": ["<brief suggestion1>", "<brief suggestion2>"],
+          "isCorrect": <true/false for debugging questions, omit for other categories>
+        }`
                 }
               ]
             }
           ],
           generationConfig: {
             temperature: 0.3,
-            maxOutputTokens: 1000,
+            maxOutputTokens: 300, // Reduced to ensure shorter responses
+            topP: 0.8,
+            topK: 40
           }
         })
       })
@@ -132,7 +137,12 @@ Please respond with a JSON object in the following format:
 
       if (!response.ok) {
         const errorText = await response.text()
-        console.error('Gemini API error:', errorText)
+        console.error('Gemini API error:', {
+          status: response.status,
+          statusText: response.statusText,
+          errorText: errorText,
+          url: response.url
+        })
         throw new Error(`Gemini API error: ${response.status} ${response.statusText} - ${errorText}`)
       }
 
@@ -168,6 +178,11 @@ Please respond with a JSON object in the following format:
         let combinedFeedback = parsed.feedback || content
         if (parsed.suggestions && parsed.suggestions.length > 0) {
           combinedFeedback += '\n\nSuggestions:\n' + parsed.suggestions.map((s: string) => '• ' + s).join('\n')
+        }
+
+        // Ensure feedback is concise (max 500 characters)
+        if (combinedFeedback.length > 500) {
+          combinedFeedback = combinedFeedback.substring(0, 497) + '...'
         }
 
         return {
@@ -218,6 +233,11 @@ Please respond with a JSON object in the following format:
     let combinedFeedback = feedback
     if (suggestions.length > 0) {
       combinedFeedback += '\n\nSuggestions:\n' + suggestions.map(s => '• ' + s).join('\n')
+    }
+
+    // Ensure feedback is concise (max 500 characters)
+    if (combinedFeedback.length > 500) {
+      combinedFeedback = combinedFeedback.substring(0, 497) + '...'
     }
 
     return {

@@ -4,30 +4,25 @@
     "evaluationCriteria": [
       "Correctness of the class design",
       "Proper use of object-oriented principles (encapsulation, inheritance, polymorphism)",
-      "Appropriate relationships between classes",
-      "Completeness of the solution",
-      "Code quality and structure"
+      "Completeness of the solution"
     ],
-    "instructions": "Evaluate the class design solution based on the criteria above. Provide a score from 0-100 and detailed feedback explaining what was done well and what could be improved. The response must be short, concise, and provide both feedback and suggesstions without giving away the answer."
+    "instructions": "Evaluate based on the criteria. Provide a score 0-100. Keep feedback concise but informative (max 500 characters). Focus on key strengths and 1-2 main areas for improvement."
   },
   "Debugging": {
     "systemPrompt": "You are an expert Python developer and debugging specialist with deep knowledge of common programming errors and best practices.",
     "evaluationCriteria": [
-      "Correctness of the bug fixes",
       "Whether all bugs were identified and fixed",
-      "Code quality and maintainability",
       "Proper understanding of the original code's intent"
     ],
-    "instructions": "Determine if the debugging solution is correct (true/false) and provide a score from 0-100 with detailed feedback explaining what was fixed correctly and what might still need improvement. The response must be short, concise, and provide both feedback and suggestions without giving away the answer."
+    "instructions": "Check correctness (true/false) and score 0-100. Keep feedback concise but informative (max 500 characters). Focus on what was fixed correctly and what still needs work."
   },
   "Prompt Engineering": {
     "systemPrompt": "You are an expert in AI prompt engineering and natural language processing with extensive experience in optimizing AI interactions.",
     "evaluationCriteria": [
       "Clarity and specificity of the prompt",
       "Whether it addresses the original problem",
-      "Use of best practices in prompt engineering",
-      "Potential effectiveness for getting better AI responses"
+      "Use of best practices in prompt engineering"
     ],
-    "instructions": "Evaluate the improved prompt based on the criteria above. Provide a score from 0-100 and detailed feedback on how well the prompt was improved and suggestions for further enhancement. The response must be short, concise, and provide both feedback and suggestions without giving away the answer."
+    "instructions": "Score 0-100. Keep feedback concise but informative (max 500 characters). Focus on clarity improvements and specific suggestions for better prompt engineering."
   }
 }
