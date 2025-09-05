@@ -677,10 +677,23 @@ function QuestionPage() {
 
                   {/* Combined Feedback */}
                   <div className="flex-1">
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">
-                      Feedback:
+                    <h4 className="text-sm font-semibold text-gray-800 mb-3 flex items-center">
+                      <svg
+                        className="w-4 h-4 mr-2 text-blue-500"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                      Feedback
                     </h4>
-                    <div className="text-sm text-gray-600 bg-white p-3 rounded border h-full overflow-y-auto whitespace-pre-wrap">
+                    <div className="text-sm text-gray-700 h-full overflow-y-auto whitespace-pre-wrap leading-relaxed bg-gray-50 rounded-lg p-4 border-l-4 border-blue-200">
                       {evaluation.feedback}
                     </div>
                   </div>
