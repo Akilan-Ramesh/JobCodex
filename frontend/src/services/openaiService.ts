@@ -1,4 +1,3 @@
-import type { Question } from '../lib/supabase'
 
 // Category-specific evaluation prompts
 const categoryPrompts = {
