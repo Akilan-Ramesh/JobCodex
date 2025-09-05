@@ -6,6 +6,7 @@ import {
   Link,
   useParams,
 } from "react-router-dom";
+import { Editor } from "@monaco-editor/react";
 import { QuestionService } from "./services/questionService";
 import type { Question } from "./lib/supabase";
 import "./App.css";
@@ -339,13 +340,19 @@ function QuestionPage() {
         );
         setQuestion(questionData);
 
-        // Set default Python code for debugging and class design
-        if (
-          questionData &&
-          (questionData.category === "Debugging" ||
-            questionData.category === "Class Design")
-        ) {
-          setCode("# Write your Python solution here\n\n");
+        // Set default code based on category
+        if (questionData) {
+          if (questionData.category === "Debugging") {
+            // For debugging, use the starter_code (buggy code)
+            setCode(questionData.starter_code || "");
+          } else if (questionData.category === "Class Design") {
+            // For class design, use starter_code if available, otherwise default template
+            setCode(
+              questionData.starter_code ||
+                "# Write your Python solution here\n# Use proper Python syntax and indentation\n\n"
+            );
+          }
+          // For prompt engineering, starter_code will be empty, so code remains empty
         }
       } catch (err) {
         console.error("Error fetching question:", err);
@@ -461,35 +468,48 @@ function QuestionPage() {
           <div className="border-b border-gray-200 px-4 py-2">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-medium text-gray-900">
-                {getLanguageForCategory(question.category)} Solution
+                {question.category === "Debugging"
+                  ? "Buggy Code - Fix the Issues"
+                  : `${getLanguageForCategory(question.category)} Solution`}
               </h3>
               <div className="flex items-center space-x-2">
-                <button className="px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700">
-                  Run Code
-                </button>
-                <button className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700">
+                <button className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded hover:bg-green-700">
                   Submit
                 </button>
               </div>
             </div>
           </div>
 
-          <div className="flex-1 p-4">
+          <div className="flex-1">
             {question.category === "Prompt Engineering" ? (
-              <textarea
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="Write your improved prompt here..."
-                className="w-full h-full p-4 border border-gray-300 rounded-md font-mono text-sm resize-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              />
+              <div className="p-4 h-full">
+                <textarea
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="Write your improved prompt here..."
+                  className="w-full h-full p-4 border border-gray-300 rounded-md font-mono text-sm resize-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                />
+              </div>
             ) : (
-              <textarea
+              <Editor
+                height="100%"
+                defaultLanguage="python"
+                language="python"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder={`Write your ${getLanguageForCategory(
-                  question.category
-                )} solution here...`}
-                className="w-full h-full p-4 border border-gray-300 rounded-md font-mono text-sm resize-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                onChange={(value) => setCode(value || "")}
+                theme="vs-light"
+                options={{
+                  minimap: { enabled: false },
+                  fontSize: 14,
+                  lineNumbers: "on",
+                  roundedSelection: false,
+                  scrollBeyondLastLine: false,
+                  automaticLayout: true,
+                  tabSize: 4,
+                  insertSpaces: true,
+                  wordWrap: "on",
+                  padding: { top: 16, bottom: 16 },
+                }}
               />
             )}
           </div>

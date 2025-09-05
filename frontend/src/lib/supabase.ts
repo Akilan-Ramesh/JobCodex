@@ -17,6 +17,7 @@ export interface Question {
   problem_name: string
   date_created: string
   problem_statement: string
+  starter_code: string
   created_at?: string
   updated_at?: string
 }
