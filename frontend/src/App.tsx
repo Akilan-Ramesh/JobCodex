@@ -1,5 +1,13 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Link,
+  useParams,
+} from "react-router-dom";
+import { QuestionService } from "./services/questionService";
+import type { Question } from "./lib/supabase";
 import "./App.css";
 
 // Home Page Component
@@ -138,7 +146,7 @@ function HomePage() {
 }
 
 // Problem Card Component
-function ProblemCard({ problem }: { problem: any }) {
+function ProblemCard({ problem }: { problem: Question }) {
   const getCategoryColor = (category: string) => {
     switch (category) {
       case "Class Design":
@@ -153,23 +161,27 @@ function ProblemCard({ problem }: { problem: any }) {
   };
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow duration-200">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <span className="text-sm font-medium text-gray-500">
-            #{problem.number}
+    <Link to={`/question/${problem.question_number}`}>
+      <div className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow duration-200 cursor-pointer">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <span className="text-sm font-medium text-gray-500">
+              #{problem.question_number}
+            </span>
+            <h3 className="text-lg font-medium text-gray-900">
+              {problem.problem_name}
+            </h3>
+          </div>
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-medium ${getCategoryColor(
+              problem.category
+            )}`}
+          >
+            {problem.category}
           </span>
-          <h3 className="text-lg font-medium text-gray-900">{problem.name}</h3>
         </div>
-        <span
-          className={`px-3 py-1 rounded-full text-xs font-medium ${getCategoryColor(
-            problem.category
-          )}`}
-        >
-          {problem.category}
-        </span>
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -177,66 +189,40 @@ function ProblemCard({ problem }: { problem: any }) {
 function ProblemsPage() {
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState("All");
+  const [problems, setProblems] = React.useState<Question[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [categories, setCategories] = React.useState<string[]>(["All"]);
 
-  // Mock data for problems
-  const problems = [
-    {
-      number: 1,
-      name: "Design a Basketball Conference System",
-      category: "Class Design",
-    },
-    {
-      number: 2,
-      name: "Fix Memory Leak in React Component",
-      category: "Debugging",
-    },
-    {
-      number: 3,
-      name: "Improve AI Prompt for Code Generation",
-      category: "Prompt Engineering",
-    },
-    {
-      number: 4,
-      name: "Design a Parking Lot Management System",
-      category: "Class Design",
-    },
-    {
-      number: 5,
-      name: "Debug Race Condition in Async Function",
-      category: "Debugging",
-    },
-    {
-      number: 6,
-      name: "Write Better Prompt for Data Analysis",
-      category: "Prompt Engineering",
-    },
-    {
-      number: 7,
-      name: "Design a Social Media Feed Algorithm",
-      category: "Class Design",
-    },
-    {
-      number: 8,
-      name: "Fix Infinite Loop in Sorting Algorithm",
-      category: "Debugging",
-    },
-    {
-      number: 9,
-      name: "Optimize Prompt for Image Generation",
-      category: "Prompt Engineering",
-    },
-  ];
+  // Fetch problems from Supabase
+  React.useEffect(() => {
+    const fetchProblems = async () => {
+      try {
+        setLoading(true);
+        setError(null);
 
-  const categories = ["All", "Class Design", "Debugging", "Prompt Engineering"];
+        const filters = {
+          category: selectedCategory as any,
+          searchTerm: searchTerm || undefined,
+        };
 
-  const filteredProblems = problems.filter((problem) => {
-    const matchesSearch = problem.name
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase());
-    const matchesCategory =
-      selectedCategory === "All" || problem.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+        const [questionsData, categoriesData] = await Promise.all([
+          QuestionService.getQuestions(filters),
+          QuestionService.getCategories(),
+        ]);
+
+        setProblems(questionsData);
+        setCategories(categoriesData);
+      } catch (err) {
+        console.error("Error fetching problems:", err);
+        setError("Failed to load problems. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProblems();
+  }, [searchTerm, selectedCategory]);
 
   return (
     <div className="min-h-screen bg-white">
@@ -301,9 +287,24 @@ function ProblemsPage() {
 
         {/* Problems List */}
         <div className="space-y-3">
-          {filteredProblems.length > 0 ? (
-            filteredProblems.map((problem) => (
-              <ProblemCard key={problem.number} problem={problem} />
+          {loading ? (
+            <div className="text-center py-12">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
+              <p className="text-gray-500 mt-4">Loading problems...</p>
+            </div>
+          ) : error ? (
+            <div className="text-center py-12">
+              <p className="text-red-500">{error}</p>
+              <button
+                onClick={() => window.location.reload()}
+                className="mt-4 px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+              >
+                Retry
+              </button>
+            </div>
+          ) : problems.length > 0 ? (
+            problems.map((problem) => (
+              <ProblemCard key={problem.id} problem={problem} />
             ))
           ) : (
             <div className="text-center py-12">
@@ -318,6 +319,186 @@ function ProblemsPage() {
   );
 }
 
+// Question Page Component
+function QuestionPage() {
+  const { questionNumber } = useParams<{ questionNumber: string }>();
+  const [question, setQuestion] = React.useState<Question | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [code, setCode] = React.useState("");
+
+  React.useEffect(() => {
+    const fetchQuestion = async () => {
+      if (!questionNumber) return;
+
+      try {
+        setLoading(true);
+        setError(null);
+        const questionData = await QuestionService.getQuestionByNumber(
+          parseInt(questionNumber)
+        );
+        setQuestion(questionData);
+
+        // Set default Python code for debugging and class design
+        if (
+          questionData &&
+          (questionData.category === "Debugging" ||
+            questionData.category === "Class Design")
+        ) {
+          setCode("# Write your Python solution here\n\n");
+        }
+      } catch (err) {
+        console.error("Error fetching question:", err);
+        setError("Failed to load question. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchQuestion();
+  }, [questionNumber]);
+
+  const getLanguageForCategory = (category: string) => {
+    switch (category) {
+      case "Class Design":
+      case "Debugging":
+        return "Python";
+      case "Prompt Engineering":
+        return "Text";
+      default:
+        return "Text";
+    }
+  };
+
+  const getCategoryColor = (category: string) => {
+    switch (category) {
+      case "Class Design":
+        return "bg-green-100 text-green-800";
+      case "Debugging":
+        return "bg-red-100 text-red-800";
+      case "Prompt Engineering":
+        return "bg-blue-100 text-blue-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
+          <p className="text-gray-500 mt-4">Loading question...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !question) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-500 mb-4">{error || "Question not found"}</p>
+          <Link to="/problems" className="text-green-600 hover:text-green-700">
+            ← Back to Problems
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200 px-4 py-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <Link to="/problems" className="text-gray-600 hover:text-gray-800">
+              ← Back to Problems
+            </Link>
+            <div className="flex items-center space-x-2">
+              <span className="text-sm font-medium text-gray-500">
+                #{question.question_number}
+              </span>
+              <h1 className="text-lg font-semibold text-gray-900">
+                {question.problem_name}
+              </h1>
+            </div>
+          </div>
+          <div className="flex items-center space-x-2">
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-medium ${getCategoryColor(
+                question.category
+              )}`}
+            >
+              {question.category}
+            </span>
+            <span className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">
+              {getLanguageForCategory(question.category)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex h-[calc(100vh-73px)]">
+        {/* Problem Statement - Left Side */}
+        <div className="w-1/2 bg-white border-r border-gray-200 overflow-y-auto">
+          <div className="p-6">
+            <div className="prose max-w-none">
+              <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                Problem Statement
+              </h2>
+              <div className="text-gray-700 leading-relaxed whitespace-pre-wrap">
+                {question.problem_statement}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Code Editor - Right Side */}
+        <div className="w-1/2 bg-white flex flex-col">
+          <div className="border-b border-gray-200 px-4 py-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium text-gray-900">
+                {getLanguageForCategory(question.category)} Solution
+              </h3>
+              <div className="flex items-center space-x-2">
+                <button className="px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700">
+                  Run Code
+                </button>
+                <button className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700">
+                  Submit
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1 p-4">
+            {question.category === "Prompt Engineering" ? (
+              <textarea
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="Write your improved prompt here..."
+                className="w-full h-full p-4 border border-gray-300 rounded-md font-mono text-sm resize-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+              />
+            ) : (
+              <textarea
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder={`Write your ${getLanguageForCategory(
+                  question.category
+                )} solution here...`}
+                className="w-full h-full p-4 border border-gray-300 rounded-md font-mono text-sm resize-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Main App Component
 function App() {
   return (
@@ -325,6 +506,7 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/problems" element={<ProblemsPage />} />
+        <Route path="/question/:questionNumber" element={<QuestionPage />} />
       </Routes>
     </Router>
   );

@@ -1,4 +1,5 @@
-import { supabase, Question } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
+import type { Question } from '../lib/supabase'
 
 export interface QuestionFilters {
   category?: 'Class Design' | 'Debugging' | 'Prompt Engineering' | 'All'
