@@ -8,7 +8,9 @@ import {
 } from "react-router-dom";
 import { Editor } from "@monaco-editor/react";
 import { QuestionService } from "./services/questionService";
+import { GeminiService } from "./services/openaiService";
 import type { Question } from "./lib/supabase";
+import type { EvaluationResponse } from "./services/openaiService";
 import "./App.css";
 
 // Home Page Component
@@ -327,6 +329,11 @@ function QuestionPage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [code, setCode] = React.useState("");
+  const [submitting, setSubmitting] = React.useState(false);
+  const [evaluation, setEvaluation] = React.useState<EvaluationResponse | null>(
+    null
+  );
+  const [showEvaluation, setShowEvaluation] = React.useState(false);
 
   React.useEffect(() => {
     const fetchQuestion = async () => {
@@ -364,6 +371,35 @@ function QuestionPage() {
 
     fetchQuestion();
   }, [questionNumber]);
+
+  const handleSubmit = async () => {
+    if (!question || !code.trim()) {
+      alert("Please write your solution before submitting.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setError(null);
+      setShowEvaluation(false);
+
+      const evaluationRequest = {
+        category: question.category,
+        problemStatement: question.problem_statement,
+        userSolution: code,
+        prompt: GeminiService.getEvaluationPrompt(question.category),
+      };
+
+      const result = await GeminiService.evaluateSolution(evaluationRequest);
+      setEvaluation(result);
+      setShowEvaluation(true);
+    } catch (err) {
+      console.error("Error submitting solution:", err);
+      setError("Failed to submit solution. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const getLanguageForCategory = (category: string) => {
     switch (category) {
@@ -463,55 +499,176 @@ function QuestionPage() {
           </div>
         </div>
 
-        {/* Code Editor - Right Side */}
+        {/* Right Side - Split into Code Editor and Feedback */}
         <div className="w-1/2 bg-white flex flex-col">
-          <div className="border-b border-gray-200 px-4 py-2">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium text-gray-900">
-                {question.category === "Debugging"
-                  ? "Buggy Code - Fix the Issues"
-                  : `${getLanguageForCategory(question.category)} Solution`}
-              </h3>
-              <div className="flex items-center space-x-2">
-                <button className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded hover:bg-green-700">
-                  Submit
+          {/* Code Editor Section - Top Half */}
+          <div className="flex-1 flex flex-col">
+            <div className="border-b border-gray-200 px-4 py-2">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium text-gray-900">
+                  {question.category === "Debugging"
+                    ? "Buggy Code - Fix the Issues"
+                    : `${getLanguageForCategory(question.category)} Solution`}
+                </h3>
+                <button
+                  onClick={handleSubmit}
+                  disabled={submitting || !code.trim()}
+                  className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                >
+                  {submitting ? "Evaluating..." : "Submit"}
                 </button>
               </div>
             </div>
+
+            <div className="flex-1">
+              {question.category === "Prompt Engineering" ? (
+                <div className="p-4 h-full">
+                  <textarea
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="Write your improved prompt here..."
+                    className="w-full h-full p-4 border border-gray-300 rounded-md font-mono text-sm resize-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                  />
+                </div>
+              ) : (
+                <Editor
+                  height="100%"
+                  defaultLanguage="python"
+                  language="python"
+                  value={code}
+                  onChange={(value) => setCode(value || "")}
+                  theme="vs-light"
+                  options={{
+                    minimap: { enabled: false },
+                    fontSize: 14,
+                    lineNumbers: "on",
+                    roundedSelection: false,
+                    scrollBeyondLastLine: false,
+                    automaticLayout: true,
+                    tabSize: 4,
+                    insertSpaces: true,
+                    wordWrap: "on",
+                    padding: { top: 16, bottom: 16 },
+                  }}
+                />
+              )}
+            </div>
           </div>
 
-          <div className="flex-1">
-            {question.category === "Prompt Engineering" ? (
-              <div className="p-4 h-full">
-                <textarea
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder="Write your improved prompt here..."
-                  className="w-full h-full p-4 border border-gray-300 rounded-md font-mono text-sm resize-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                />
+          {/* Feedback Section - Bottom Half */}
+          <div className="border-t border-gray-200 bg-gray-50 flex-1 flex flex-col">
+            <div className="px-4 py-3 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium text-gray-900">
+                  Evaluation Results
+                </h3>
+                {evaluation && (
+                  <button
+                    onClick={() => setShowEvaluation(!showEvaluation)}
+                    className="text-sm text-gray-500 hover:text-gray-700"
+                  >
+                    {showEvaluation ? "Hide" : "Show"} Results
+                  </button>
+                )}
               </div>
-            ) : (
-              <Editor
-                height="100%"
-                defaultLanguage="python"
-                language="python"
-                value={code}
-                onChange={(value) => setCode(value || "")}
-                theme="vs-light"
-                options={{
-                  minimap: { enabled: false },
-                  fontSize: 14,
-                  lineNumbers: "on",
-                  roundedSelection: false,
-                  scrollBeyondLastLine: false,
-                  automaticLayout: true,
-                  tabSize: 4,
-                  insertSpaces: true,
-                  wordWrap: "on",
-                  padding: { top: 16, bottom: 16 },
-                }}
-              />
-            )}
+            </div>
+
+            <div className="flex-1 overflow-y-auto">
+              {!evaluation ? (
+                <div className="p-6 text-center text-gray-500">
+                  <div className="mb-4">
+                    <svg
+                      className="mx-auto h-12 w-12 text-gray-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                  </div>
+                  <p className="text-sm">
+                    Submit your solution to see AI evaluation
+                  </p>
+                </div>
+              ) : showEvaluation ? (
+                <div className="p-4 space-y-4">
+                  {/* Score and Correctness */}
+                  <div className="flex items-center space-x-6">
+                    <div className="flex items-center space-x-2">
+                      <span className="text-sm font-medium text-gray-700">
+                        Score:
+                      </span>
+                      <span
+                        className={`px-3 py-1 rounded-full text-sm font-bold ${
+                          evaluation.score >= 80
+                            ? "bg-green-100 text-green-800"
+                            : evaluation.score >= 60
+                            ? "bg-yellow-100 text-yellow-800"
+                            : "bg-red-100 text-red-800"
+                        }`}
+                      >
+                        {evaluation.score}/100
+                      </span>
+                    </div>
+
+                    {evaluation.isCorrect !== undefined && (
+                      <div className="flex items-center space-x-2">
+                        <span className="text-sm font-medium text-gray-700">
+                          Correct:
+                        </span>
+                        <span
+                          className={`px-3 py-1 rounded-full text-sm font-bold ${
+                            evaluation.isCorrect
+                              ? "bg-green-100 text-green-800"
+                              : "bg-red-100 text-red-800"
+                          }`}
+                        >
+                          {evaluation.isCorrect ? "Yes" : "No"}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Feedback */}
+                  <div>
+                    <h4 className="text-sm font-medium text-gray-700 mb-2">
+                      Feedback:
+                    </h4>
+                    <div className="text-sm text-gray-600 bg-white p-3 rounded border max-h-32 overflow-y-auto">
+                      {evaluation.feedback}
+                    </div>
+                  </div>
+
+                  {/* Suggestions */}
+                  {evaluation.suggestions &&
+                    evaluation.suggestions.length > 0 && (
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-700 mb-2">
+                          Suggestions:
+                        </h4>
+                        <ul className="text-sm text-gray-600 bg-white p-3 rounded border max-h-24 overflow-y-auto">
+                          {evaluation.suggestions.map((suggestion, index) => (
+                            <li key={index} className="mb-1">
+                              • {suggestion}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                </div>
+              ) : (
+                <div className="p-6 text-center text-gray-500">
+                  <p className="text-sm">
+                    Results are hidden. Click "Show Results" to view evaluation.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

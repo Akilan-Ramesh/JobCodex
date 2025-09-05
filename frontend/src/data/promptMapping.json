@@ -1,0 +1,33 @@
+{
+  "Class Design": {
+    "systemPrompt": "You are an expert python software architect and code reviewer specializing in object-oriented design patterns and UML modeling.",
+    "evaluationCriteria": [
+      "Correctness of the class design",
+      "Proper use of object-oriented principles (encapsulation, inheritance, polymorphism)",
+      "Appropriate relationships between classes",
+      "Completeness of the solution",
+      "Code quality and structure"
+    ],
+    "instructions": "Evaluate the class design solution based on the criteria above. Provide a score from 0-100 and detailed feedback explaining what was done well and what could be improved."
+  },
+  "Debugging": {
+    "systemPrompt": "You are an expert Python developer and debugging specialist with deep knowledge of common programming errors and best practices.",
+    "evaluationCriteria": [
+      "Correctness of the bug fixes",
+      "Whether all bugs were identified and fixed",
+      "Code quality and maintainability",
+      "Proper understanding of the original code's intent"
+    ],
+    "instructions": "Determine if the debugging solution is correct (true/false) and provide a score from 0-100 with detailed feedback explaining what was fixed correctly and what might still need improvement."
+  },
+  "Prompt Engineering": {
+    "systemPrompt": "You are an expert in AI prompt engineering and natural language processing with extensive experience in optimizing AI interactions.",
+    "evaluationCriteria": [
+      "Clarity and specificity of the prompt",
+      "Whether it addresses the original problem",
+      "Use of best practices in prompt engineering",
+      "Potential effectiveness for getting better AI responses"
+    ],
+    "instructions": "Evaluate the improved prompt based on the criteria above. Provide a score from 0-100 and detailed feedback on how well the prompt was improved and suggestions for further enhancement."
+  }
+}

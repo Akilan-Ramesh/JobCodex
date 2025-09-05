@@ -1,29 +1,8 @@
 import type { Question } from '../lib/supabase'
 
-export interface EvaluationRequest {
-  category: 'Class Design' | 'Debugging' | 'Prompt Engineering'
-  problemStatement: string
-  userSolution: string
-  prompt: string
-}
-
-export interface EvaluationResponse {
-  score: number
-  feedback: string
-  suggestions?: string[]
-  isCorrect?: boolean // For debugging questions
-}
-
-export class OpenAIService {
-  private static readonly API_URL = 'https://api.openai.com/v1/chat/completions'
-  private static readonly MODEL = 'gpt-4'
-
-  /**
-   * Get the evaluation prompt for a specific category
-   */
-  static getEvaluationPrompt(category: 'Class Design' | 'Debugging' | 'Prompt Engineering'): string {
-    const prompts = {
-      'Class Design': `You are an expert software architect and code reviewer. Evaluate the following class design solution.
+// Category-specific evaluation prompts
+const categoryPrompts = {
+  'Class Design': `You are an expert software architect and code reviewer. Evaluate the following class design solution.
 
 PROBLEM STATEMENT:
 {problemStatement}
@@ -40,7 +19,7 @@ Please evaluate this solution based on:
 
 Provide a score from 0-100 and detailed feedback explaining what was done well and what could be improved.`,
 
-      'Debugging': `You are an expert Python developer and debugging specialist. Evaluate the following debugging solution.
+  'Debugging': `You are an expert Python developer and debugging specialist. Evaluate the following debugging solution.
 
 PROBLEM STATEMENT:
 {problemStatement}
@@ -56,7 +35,7 @@ Please evaluate this solution based on:
 
 Determine if the solution is correct (true/false) and provide a score from 0-100 with detailed feedback explaining what was fixed correctly and what might still need improvement.`,
 
-      'Prompt Engineering': `You are an expert in AI prompt engineering and natural language processing. Evaluate the following prompt improvement.
+  'Prompt Engineering': `You are an expert in AI prompt engineering and natural language processing. Evaluate the following prompt improvement.
 
 PROBLEM STATEMENT:
 {problemStatement}
@@ -71,59 +50,107 @@ Please evaluate this solution based on:
 4. Potential effectiveness for getting better AI responses
 
 Provide a score from 0-100 and detailed feedback on how well the prompt was improved and suggestions for further enhancement.`
-    }
+}
 
-    return prompts[category]
+export interface EvaluationRequest {
+  category: 'Class Design' | 'Debugging' | 'Prompt Engineering'
+  problemStatement: string
+  userSolution: string
+  prompt: string
+}
+
+export interface EvaluationResponse {
+  score: number
+  feedback: string
+  suggestions?: string[]
+  isCorrect?: boolean // For debugging questions
+}
+
+export class GeminiService {
+  private static readonly API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent'
+
+  /**
+   * Get the evaluation prompt for a specific category
+   */
+  static getEvaluationPrompt(category: 'Class Design' | 'Debugging' | 'Prompt Engineering'): string {
+    return categoryPrompts[category]
   }
 
   /**
-   * Evaluate a user's solution using OpenAI
+   * Evaluate a user's solution using Gemini API
    */
   static async evaluateSolution(request: EvaluationRequest): Promise<EvaluationResponse> {
     try {
+      // Check if API key is available
+      const apiKey = import.meta.env.VITE_GEMINI_API_KEY
+      if (!apiKey) {
+        throw new Error('Gemini API key is not configured')
+      }
+
       const prompt = this.getEvaluationPrompt(request.category)
         .replace('{problemStatement}', request.problemStatement)
         .replace('{userSolution}', request.userSolution)
 
-      const response = await fetch(this.API_URL, {
+      console.log('Sending request to Gemini:', {
+        category: request.category,
+        promptLength: prompt.length,
+        hasApiKey: !!apiKey
+      })
+
+      const response = await fetch(`${this.API_URL}?key=${apiKey}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}`
         },
         body: JSON.stringify({
-          model: this.MODEL,
-          messages: [
+          contents: [
             {
-              role: 'system',
-              content: 'You are an expert code reviewer and technical evaluator. Provide detailed, constructive feedback on programming solutions.'
-            },
-            {
-              role: 'user',
-              content: prompt
+              parts: [
+                {
+                  text: `You are an expert code reviewer and technical evaluator. Provide detailed, constructive feedback on programming solutions.
+
+${prompt}
+
+Please respond with a JSON object in the following format:
+{
+  "score": <number from 0-100>,
+  "feedback": "<detailed feedback string>",
+  "suggestions": ["<suggestion1>", "<suggestion2>", ...],
+  "isCorrect": <true/false for debugging questions, omit for other categories>
+}`
+                }
+              ]
             }
           ],
-          temperature: 0.3,
-          max_tokens: 1000
+          generationConfig: {
+            temperature: 0.3,
+            maxOutputTokens: 1000,
+          }
         })
       })
 
+      console.log('Gemini response status:', response.status)
+
       if (!response.ok) {
-        throw new Error(`OpenAI API error: ${response.status} ${response.statusText}`)
+        const errorText = await response.text()
+        console.error('Gemini API error:', errorText)
+        throw new Error(`Gemini API error: ${response.status} ${response.statusText} - ${errorText}`)
       }
 
       const data = await response.json()
-      const content = data.choices[0]?.message?.content
+      console.log('Gemini response data:', data)
+      
+      const content = data.candidates?.[0]?.content?.parts?.[0]?.text
 
       if (!content) {
-        throw new Error('No response content from OpenAI')
+        throw new Error('No response content from Gemini')
       }
 
       // Parse the response to extract score and feedback
       return this.parseEvaluationResponse(content, request.category)
     } catch (error) {
       console.error('Error evaluating solution:', error)
-      throw new Error('Failed to evaluate solution. Please try again.')
+      throw new Error(`Failed to evaluate solution: ${error instanceof Error ? error.message : 'Unknown error'}`)
     }
   }
 
