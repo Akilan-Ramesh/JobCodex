@@ -634,32 +634,15 @@ function QuestionPage() {
                     )}
                   </div>
 
-                  {/* Feedback */}
-                  <div>
+                  {/* Combined Feedback */}
+                  <div className="flex-1">
                     <h4 className="text-sm font-medium text-gray-700 mb-2">
                       Feedback:
                     </h4>
-                    <div className="text-sm text-gray-600 bg-white p-3 rounded border max-h-32 overflow-y-auto">
+                    <div className="text-sm text-gray-600 bg-white p-3 rounded border h-full overflow-y-auto whitespace-pre-wrap">
                       {evaluation.feedback}
                     </div>
                   </div>
-
-                  {/* Suggestions */}
-                  {evaluation.suggestions &&
-                    evaluation.suggestions.length > 0 && (
-                      <div>
-                        <h4 className="text-sm font-medium text-gray-700 mb-2">
-                          Suggestions:
-                        </h4>
-                        <ul className="text-sm text-gray-600 bg-white p-3 rounded border max-h-24 overflow-y-auto">
-                          {evaluation.suggestions.map((suggestion, index) => (
-                            <li key={index} className="mb-1">
-                              • {suggestion}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
                 </div>
               ) : (
                 <div className="p-6 text-center text-gray-500">

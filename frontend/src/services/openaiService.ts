@@ -62,7 +62,6 @@ export interface EvaluationRequest {
 export interface EvaluationResponse {
   score: number
   feedback: string
-  suggestions?: string[]
   isCorrect?: boolean // For debugging questions
 }
 
@@ -155,9 +154,33 @@ Please respond with a JSON object in the following format:
   }
 
   /**
-   * Parse the OpenAI response to extract structured data
+   * Parse the Gemini response to extract structured data
    */
   private static parseEvaluationResponse(content: string, category: string): EvaluationResponse {
+    try {
+      // First, try to parse as JSON
+      const jsonMatch = content.match(/\{[\s\S]*\}/)
+      if (jsonMatch) {
+        const jsonStr = jsonMatch[0]
+        const parsed = JSON.parse(jsonStr)
+        
+        // Combine feedback and suggestions into one feedback string
+        let combinedFeedback = parsed.feedback || content
+        if (parsed.suggestions && parsed.suggestions.length > 0) {
+          combinedFeedback += '\n\nSuggestions:\n' + parsed.suggestions.map((s: string) => '• ' + s).join('\n')
+        }
+
+        return {
+          score: parsed.score || 75,
+          feedback: combinedFeedback,
+          isCorrect: parsed.isCorrect
+        }
+      }
+    } catch (error) {
+      console.log('Failed to parse as JSON, falling back to text parsing')
+    }
+
+    // Fallback: Extract from text format
     // Extract score (look for patterns like "Score: 85" or "85/100")
     const scoreMatch = content.match(/(?:Score|score):\s*(\d+)(?:\/100)?/i) || 
                       content.match(/(\d+)\/100/) ||
@@ -178,15 +201,28 @@ Please respond with a JSON object in the following format:
       }
     }
 
+    // Extract feedback - look for content after "feedback" or before suggestions
+    let feedback = content
+    const feedbackMatch = content.match(/(?:feedback|Feedback):\s*"([^"]+)"/i) ||
+                        content.match(/(?:feedback|Feedback):\s*([^\n]+)/i)
+    if (feedbackMatch) {
+      feedback = feedbackMatch[1].trim()
+    }
+
     // Extract suggestions (look for bullet points or numbered lists)
     const suggestions = content.match(/(?:^|\n)[\s]*[-*•]\s*(.+)/gm)?.map(match => 
       match.replace(/^[\s]*[-*•]\s*/, '').trim()
     ) || []
 
+    // Combine feedback and suggestions into one feedback string
+    let combinedFeedback = feedback
+    if (suggestions.length > 0) {
+      combinedFeedback += '\n\nSuggestions:\n' + suggestions.map(s => '• ' + s).join('\n')
+    }
+
     return {
       score,
-      feedback: content,
-      suggestions: suggestions.length > 0 ? suggestions : undefined,
+      feedback: combinedFeedback,
       isCorrect
     }
   }

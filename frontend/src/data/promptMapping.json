@@ -8,7 +8,7 @@
       "Completeness of the solution",
       "Code quality and structure"
     ],
-    "instructions": "Evaluate the class design solution based on the criteria above. Provide a score from 0-100 and detailed feedback explaining what was done well and what could be improved."
+    "instructions": "Evaluate the class design solution based on the criteria above. Provide a score from 0-100 and detailed feedback explaining what was done well and what could be improved. The response must be short, concise, and provide both feedback and suggesstions without giving away the answer."
   },
   "Debugging": {
     "systemPrompt": "You are an expert Python developer and debugging specialist with deep knowledge of common programming errors and best practices.",
@@ -18,7 +18,7 @@
       "Code quality and maintainability",
       "Proper understanding of the original code's intent"
     ],
-    "instructions": "Determine if the debugging solution is correct (true/false) and provide a score from 0-100 with detailed feedback explaining what was fixed correctly and what might still need improvement."
+    "instructions": "Determine if the debugging solution is correct (true/false) and provide a score from 0-100 with detailed feedback explaining what was fixed correctly and what might still need improvement. The response must be short, concise, and provide both feedback and suggestions without giving away the answer."
   },
   "Prompt Engineering": {
     "systemPrompt": "You are an expert in AI prompt engineering and natural language processing with extensive experience in optimizing AI interactions.",
@@ -28,6 +28,6 @@
       "Use of best practices in prompt engineering",
       "Potential effectiveness for getting better AI responses"
     ],
-    "instructions": "Evaluate the improved prompt based on the criteria above. Provide a score from 0-100 and detailed feedback on how well the prompt was improved and suggestions for further enhancement."
+    "instructions": "Evaluate the improved prompt based on the criteria above. Provide a score from 0-100 and detailed feedback on how well the prompt was improved and suggestions for further enhancement. The response must be short, concise, and provide both feedback and suggestions without giving away the answer."
   }
 }
